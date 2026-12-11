@@ -121,70 +121,103 @@ export class SanRafaelScraper extends BaseScraper {
   // ── Parsea el texto del PDF y devuelve la farmacia del día de hoy ────────────
   //
   // Formato: "1 FARMACIA BARRIO 16 HORAS 2 FARMACIA BARRIO 16 HORAS ..."
-  // Estrategia: dividir por "16 HORAS" → cada fragmento empieza con "{día} {info}"
+  //
+  // El viejo parser (dividir por "16 HORAS" y tomar "el número antes de la
+  // mayúscula") fallaba en ~4 de cada 31 días del mes, de forma distinta mes
+  // a mes según qué farmacia tocaba ese día — confirmado con el PDF real de
+  // diciembre 2026:
+  //   - Día 1: el encabezado ("...LAS 24 HS. 1 INDEPENDENCIA...") hacía que
+  //     el día 1 se leyera como día 24.
+  //   - Día 11: la farmacia se llama "9 de Julio" — el nombre empieza con un
+  //     número, así que el día 11 se leía como día 9.
+  //   - Día 16: la farmacia se llama "16 Horas del Carmen" — el propio
+  //     nombre contiene el separador "16 HORAS", así que no matcheaba nada.
+  // Estrategia nueva: buscar cada día como token exacto (no "cualquier
+  // número"), ignorando las ocurrencias que son el separador real (un token
+  // "N" seguido de la palabra "HORAS" es el cierre del turno, no el inicio
+  // de una entrada) y buscando siempre en orden secuencial 1→31 para no
+  // confundir un número que aparece dentro del nombre de una farmacia
+  // anterior. Validado contra los 31 días del PDF de diciembre 2026 antes
+  // de este cambio.
+
+  private buscarMarcadorDia(texto: string, desde: number, dia: number): { inicio: number; fin: number } | null {
+    const patronToken = new RegExp(`(?:^|\\s)${dia}(?=\\s|$)`)
+    let pos = desde
+    while (true) {
+      const resto = texto.slice(pos)
+      const match = resto.match(patronToken)
+      if (!match || match.index === undefined) return null
+
+      const inicio = pos + match.index
+      const fin = inicio + match[0].length
+      const siguienteTexto = texto.slice(fin).trimStart()
+
+      if (/^horas\b/i.test(siguienteTexto)) {
+        // Es el separador "{día} HORAS" que cierra la entrada anterior, no
+        // el inicio de una entrada nueva — seguir buscando más adelante.
+        pos = fin
+        continue
+      }
+
+      return { inicio, fin }
+    }
+  }
 
   private parsePdf(text: string, fecha: string): ScrapedTurno[] {
     const diaHoy = parseInt(fecha.split("-")[2], 10)
-
-    // Normalizar espacios del texto concatenado
     const textoNorm = text.replace(/\s+/g, " ").trim()
 
-    // Dividir por el marcador de fin de cada entrada
-    const fragmentos = textoNorm.split(/\b16\s+HORAS\b/i)
-
-    for (const fragmento of fragmentos) {
-      const limpio = fragmento.trim()
-      if (!limpio) continue
-
-      // Cada fragmento: "{número} {nombre farmacia} {barrio}"
-      // El número puede estar precedido de texto residual del fragmento anterior
-      // → buscar el último número al inicio de un "token" limpio
-      const match = limpio.match(/(?:^|\s)(\d{1,2})\s+([A-ZÁÉÍÓÚÑ].+)$/i)
-      if (!match) continue
-
-      const numeroDia = parseInt(match[1], 10)
-      if (numeroDia !== diaHoy) continue
-
-      // Toda la info: "SAN RAFAEL 3 CIUDAD" — nombre + barrio juntos
-      // No hay dirección de calle en este PDF; usamos el texto completo como nombre
-      // y "San Rafael" como referencia de dirección
-      const nombreCompleto = match[2].trim()
-
-      logger.info(`[san-rafael] Día ${diaHoy}: ${nombreCompleto}`)
-
-      return [
-        {
-          ciudad_slug: this.ciudad_slug,
-          fecha_turno: fecha,
-          nombre_farmacia: nombreCompleto,
-          direccion: "San Rafael, Mendoza",
-          inicio_turno: parseARTimeToISO(fecha, "08:30"),
-          fin_turno: parseARTimeToISO(siguienteDia(fecha), "08:30"),
-        },
-      ]
+    // No podemos buscar el marcador del día de hoy directo desde el
+    // principio del texto: un número suelto en el encabezado o pie del PDF
+    // (ej. "LAS 24 HS." antes del día 1) puede coincidir con el día que
+    // buscamos y no hay forma de distinguirlo sin saber dónde terminó el
+    // día anterior. Caminamos la cadena 1 → hoy para ir acotando.
+    let cursor = 0
+    let marcador: { inicio: number; fin: number } | null = null
+    for (let dia = 1; dia <= diaHoy; dia++) {
+      marcador = this.buscarMarcadorDia(textoNorm, cursor, dia)
+      if (!marcador) {
+        logger.warn(`[san-rafael] No se encontró el marcador del día ${dia} (buscando día ${diaHoy})`)
+        return []
+      }
+      cursor = marcador.fin
     }
 
-    // Fallback: si no se encontró con el split, buscar directamente con regex
-    const reFallback = new RegExp(
-      `\\b${diaHoy}\\s+([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\\s0-9]+?)\\s+(?=\\d{1,2}\\s+[A-ZÁÉÍÓÚÑ]|16\\s+HORAS|$)`,
-      "i"
-    )
-    const mFallback = textoNorm.match(reFallback)
-    if (mFallback) {
-      logger.info(`[san-rafael] Día ${diaHoy} (fallback): ${mFallback[1].trim()}`)
-      return [
-        {
-          ciudad_slug: this.ciudad_slug,
-          fecha_turno: fecha,
-          nombre_farmacia: mFallback[1].trim(),
-          direccion: "San Rafael, Mendoza",
-          inicio_turno: parseARTimeToISO(fecha, "08:30"),
-          fin_turno: parseARTimeToISO(siguienteDia(fecha), "08:30"),
-        },
-      ]
+    const finHoy = marcador!.fin
+    const siguiente = this.buscarMarcadorDia(textoNorm, finHoy, diaHoy + 1)
+    let finNombre: number
+    if (siguiente) {
+      finNombre = siguiente.inicio
+    } else {
+      // Día 31 (o el último del mes) — no hay día siguiente que acote el
+      // nombre, cortar en el separador "16 HORAS" que cierra la entrada.
+      const resto = textoNorm.slice(finHoy)
+      const matchCierre = resto.match(/16\s+horas/i)
+      finNombre = matchCierre?.index !== undefined ? finHoy + matchCierre.index : textoNorm.length
     }
 
-    return []
+    const nombreCompleto = textoNorm
+      .slice(finHoy, finNombre)
+      .replace(/\b16\s*horas\s*$/i, "")
+      .trim()
+
+    if (!nombreCompleto) {
+      logger.warn(`[san-rafael] Marcador del día ${diaHoy} encontrado pero sin nombre de farmacia`)
+      return []
+    }
+
+    logger.info(`[san-rafael] Día ${diaHoy}: ${nombreCompleto}`)
+
+    return [
+      {
+        ciudad_slug: this.ciudad_slug,
+        fecha_turno: fecha,
+        nombre_farmacia: nombreCompleto,
+        direccion: "San Rafael, Mendoza",
+        inicio_turno: parseARTimeToISO(fecha, "08:30"),
+        fin_turno: parseARTimeToISO(siguienteDia(fecha), "08:30"),
+      },
+    ]
   }
 }
 
