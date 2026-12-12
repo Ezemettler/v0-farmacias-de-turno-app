@@ -35,6 +35,7 @@ import { sanBernardoScraper } from "./scrapers/san-bernardo/index.js"
 import { bahiaBlancaScraper } from "./scrapers/bahia-blanca/index.js"
 import { donTorcuatoScraper } from "./scrapers/don-torcuato/index.js"
 import { azulScraper } from "./scrapers/azul/index.js"
+import { caserosScraper } from "./scrapers/caseros/index.js"
 
 // Venado Tuerto sale temporalmente de la rotación: su única fuente
 // (cofarsf.org.ar) quedó con el dominio caído (NXDOMAIN) y no se encontró
@@ -88,6 +89,12 @@ const SCRAPERS_EN_VALIDACION: ICityScraper[] = [
   bahiaBlancaScraper,
   donTorcuatoScraper,
   azulScraper,
+  // caserosScraper NO está activo: guia3f.com.ar tiene un checkpoint
+  // anti-bot (Vercel Security Checkpoint) que deja pasar un navegador
+  // real desde una IP residencial/de desarrollo, pero bloquea
+  // consistentemente la IP de Cloud Run (confirmado el 12/12/2026,
+  // 2 corridas reales seguidas). El código queda listo por si en el
+  // futuro se prueba con un proxy o la fuente deja de bloquear.
 ]
 
 // Ciudades sin cobertura diaria garantizada por scraper — se usa acá
