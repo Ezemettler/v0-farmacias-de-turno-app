@@ -10,7 +10,7 @@ import { santaRosaScraper, generalPicoScraper } from "./scrapers/santa-rosa/inde
 import { sanNicolasScraper } from "./scrapers/san-nicolas/index.js"
 import { sanRafaelScraper } from "./scrapers/san-rafael/index.js"
 import { sanPedroScraper } from "./scrapers/san-pedro/index.js"
-import { sanFernandoScraper } from "./scrapers/san-fernando/index.js"
+import { sanFernandoScraper, virreyesScraper } from "./scrapers/san-fernando/index.js"
 import { laPlataScraper, losHornosScraper } from "./scrapers/la-plata/index.js"
 import { berazateguiScraper, platanosScraper, hudsonScraper } from "./scrapers/berazategui/index.js"
 import { santaFeScraper, santoTomeScraper } from "./scrapers/santa-fe/index.js"
@@ -22,6 +22,12 @@ import { haedoScraper } from "./scrapers/haedo/index.js"
 import { hurlinghamScraper } from "./scrapers/hurlingham/index.js"
 import { ituzaingoScraper } from "./scrapers/ituzaingo/index.js"
 import { villaTeseiScraper } from "./scrapers/villa-tesei/index.js"
+import { tunuyanScraper } from "./scrapers/tunuyan/index.js"
+import { generalAlvearScraper } from "./scrapers/general-alvear/index.js"
+import { coronelSuarezScraper } from "./scrapers/coronel-suarez/index.js"
+import { esperanzaScraper } from "./scrapers/esperanza/index.js"
+import { rafaelaScraper } from "./scrapers/rafaela/index.js"
+import { firmatScraper } from "./scrapers/firmat/index.js"
 
 // Venado Tuerto sale temporalmente de la rotación: su única fuente
 // (cofarsf.org.ar) quedó con el dominio caído (NXDOMAIN) y no se encontró
@@ -49,6 +55,25 @@ const ALL_SCRAPERS: ICityScraper[] = [
   hurlinghamScraper,
   ituzaingoScraper,
   villaTeseiScraper,
+]
+
+// Ciudades nuevas (aprobado por Eze el 11/12/2026) — corren a diario
+// para juntar datos reales en Supabase, pero quedan afuera de
+// verificarYAlertar (abajo) mientras dura la validación de 3 días:
+// son fuentes nuevas sin trayectoria todavía (radios locales, una
+// terminal de ómnibus), así que un día sin datos acá es señal a
+// revisar a mano, no una alerta inmediata por Telegram. Se suman a
+// ALL_SCRAPERS (y a la alerta de 3 días de farmacias-seo-data) recién
+// cuando se confirme que la fuente es estable. Revisar a partir del
+// 14/12/2026.
+const SCRAPERS_EN_VALIDACION: ICityScraper[] = [
+  virreyesScraper,
+  tunuyanScraper,
+  generalAlvearScraper,
+  coronelSuarezScraper,
+  esperanzaScraper,
+  rafaelaScraper,
+  firmatScraper,
 ]
 
 // Ciudades sin cobertura diaria garantizada por scraper — se usa acá
@@ -201,21 +226,7 @@ async function verificarCoberturaManual(fecha: string): Promise<void> {
   )
 }
 
-async function main(): Promise<void> {
-  const fecha = process.env.TARGET_FECHA || hoyArgentinaYYYYMMDD()
-  const targetCiudad = process.env.TARGET_CIUDAD || ""
-
-  const scrapers = targetCiudad
-    ? ALL_SCRAPERS.filter((s) => s.ciudad_slug === targetCiudad)
-    : ALL_SCRAPERS
-
-  if (scrapers.length === 0) {
-    logger.error(`No se encontró scraper para ciudad: "${targetCiudad}"`)
-    process.exit(1)
-  }
-
-  logger.info(`Iniciando scrapers para fecha ${fecha} — ${scrapers.length} ciudades`)
-
+async function correrGrupo(scrapers: ICityScraper[], fecha: string): Promise<{ outcomes: RunOutcome[]; excepciones: number }> {
   const results = await Promise.allSettled(
     scrapers.map((s) => runScraper(s, fecha))
   )
@@ -230,11 +241,43 @@ async function main(): Promise<void> {
       outcomes.push(r.value)
     }
   }
+  return { outcomes, excepciones }
+}
+
+async function main(): Promise<void> {
+  const fecha = process.env.TARGET_FECHA || hoyArgentinaYYYYMMDD()
+  const targetCiudad = process.env.TARGET_CIUDAD || ""
+
+  if (targetCiudad) {
+    const scraper = [...ALL_SCRAPERS, ...SCRAPERS_EN_VALIDACION].find((s) => s.ciudad_slug === targetCiudad)
+    if (!scraper) {
+      logger.error(`No se encontró scraper para ciudad: "${targetCiudad}"`)
+      process.exit(1)
+    }
+    const { outcomes, excepciones } = await correrGrupo([scraper], fecha)
+    if (outcomes.some((o) => o.outcome === "failed") || excepciones > 0) process.exit(1)
+    logger.info("Scraper completado.")
+    return
+  }
+
+  logger.info(`Iniciando scrapers para fecha ${fecha} — ${ALL_SCRAPERS.length} ciudades + ${SCRAPERS_EN_VALIDACION.length} en validación`)
+
+  const { outcomes, excepciones } = await correrGrupo(ALL_SCRAPERS, fecha)
+  // Las ciudades en validación corren igual (para juntar datos reales en
+  // Supabase) pero quedan afuera de verificarYAlertar — ver el comentario
+  // de SCRAPERS_EN_VALIDACION más arriba.
+  const { outcomes: outcomesValidacion, excepciones: excepcionesValidacion } = await correrGrupo(SCRAPERS_EN_VALIDACION, fecha)
 
   await verificarYAlertar(fecha, outcomes)
   await verificarCoberturaManual(fecha)
 
   const fallaron = outcomes.filter((o) => o.outcome === "failed").length
+  const fallaronValidacion = outcomesValidacion.filter((o) => o.outcome === "failed").length
+  if (fallaronValidacion > 0 || excepcionesValidacion > 0) {
+    logger.warn(
+      `[en-validación] ${fallaronValidacion + excepcionesValidacion} de ${SCRAPERS_EN_VALIDACION.length} fallaron (no dispara alerta ni corta el job, revisar a mano)`
+    )
+  }
   if (fallaron > 0 || excepciones > 0) {
     logger.error(`${fallaron + excepciones} scrapers fallaron`)
     process.exit(1)

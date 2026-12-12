@@ -4,16 +4,45 @@ import { parseARTimeToISO } from "../../lib/fecha.js"
 import { logger } from "../../lib/logger.js"
 import type { ScrapedTurno, ScraperResult } from "../../lib/types.js"
 
-// colfarmasanfdo.org.ar — calendario mensual HTML estático.
+// colfarmasanfdo.org.ar — calendario mensual HTML estático. Cubre todo
+// el partido de San Fernando, no solo la ciudad cabecera: cada línea
+// termina con un sufijo de localidad ("San Fdo.", a veces abreviado
+// "S.F.", "Virr." para Virreyes, "Vict." para Victoria — esta última
+// no es una ciudad propia en el directorio, se descarta). Confirmado
+// a mano el 11/12/2026 — hasta esa fecha el scraper no filtraba por
+// localidad y mezclaba las tres bajo "san-fernando".
 // Estructura: filas alternadas <tr class="fecha"> con "DíaNombre N:" y
 // <tr> de datos con las farmacias en la celda de la columna correspondiente.
 // Horario fijo: 08:30 del día indicado → 08:30 del día siguiente.
 const SOURCE_URL = "https://colfarmasanfdo.org.ar/turnero.html"
 
+// Separa el sufijo de localidad del final de la dirección. Sin sufijo
+// reconocido se asume San Fernando (la cabecera del partido).
+function separarLocalidad(direccionCruda: string): { localidad: "san-fernando" | "virreyes" | "victoria"; direccion: string } {
+  const matchVirreyes = direccionCruda.match(/\s+Virr\.\s*$/i)
+  if (matchVirreyes?.index !== undefined) {
+    return { localidad: "virreyes", direccion: direccionCruda.slice(0, matchVirreyes.index).trim() }
+  }
+  const matchVictoria = direccionCruda.match(/\s+Vict\.\s*$/i)
+  if (matchVictoria?.index !== undefined) {
+    return { localidad: "victoria", direccion: direccionCruda.slice(0, matchVictoria.index).trim() }
+  }
+  const matchSanFernando = direccionCruda.match(/\s+(San\s+Fdo\.|S\.F\.)\s*$/i)
+  if (matchSanFernando?.index !== undefined) {
+    return { localidad: "san-fernando", direccion: direccionCruda.slice(0, matchSanFernando.index).trim() }
+  }
+  return { localidad: "san-fernando", direccion: direccionCruda.trim() }
+}
+
 export class SanFernandoScraper extends BaseScraper {
-  readonly ciudad_slug = "san-fernando"
+  readonly ciudad_slug: "san-fernando" | "virreyes"
   readonly scraper_key = "colegio_san_fernando"
   protected readonly url = SOURCE_URL
+
+  constructor(ciudadSlug: "san-fernando" | "virreyes") {
+    super()
+    this.ciudad_slug = ciudadSlug
+  }
 
   protected async scrapeHtml(html: string, fecha: string): Promise<ScraperResult> {
     const $ = cheerio.load(html)
@@ -103,7 +132,8 @@ export class SanFernandoScraper extends BaseScraper {
 
   // ── Parsea las farmacias de la celda ─────────────────────────────────────────
   //
-  // Cada línea tiene formato "Nombre: Dirección".
+  // Cada línea tiene formato "Nombre: Dirección Sufijo.", filtrado por
+  // localidad según this.ciudad_slug.
   // Horario fijo según la nota del sitio: 08:30 día → 08:30 día siguiente.
 
   private parsearCelda(
@@ -126,8 +156,12 @@ export class SanFernandoScraper extends BaseScraper {
       if (sep === -1) continue
 
       const nombre = l.slice(0, sep).trim()
-      const direccion = l.slice(sep + 1).trim()
-      if (!nombre || !direccion) continue
+      const direccionCruda = l.slice(sep + 1).trim()
+      if (!nombre || !direccionCruda) continue
+
+      const { localidad, direccion } = separarLocalidad(direccionCruda)
+      if (localidad !== this.ciudad_slug) continue
+      if (!direccion) continue
 
       rows.push({
         ciudad_slug: this.ciudad_slug,
@@ -151,4 +185,5 @@ function siguienteDia(fecha: string): string {
   return next.toISOString().slice(0, 10)
 }
 
-export const sanFernandoScraper = new SanFernandoScraper()
+export const sanFernandoScraper = new SanFernandoScraper("san-fernando")
+export const virreyesScraper = new SanFernandoScraper("virreyes")

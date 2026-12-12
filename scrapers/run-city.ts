@@ -12,7 +12,7 @@ import { sanNicolasScraper } from "./scrapers/san-nicolas/index.js"
 import { venadoTuertoScraper } from "./scrapers/venado-tuerto/index.js"
 import { sanRafaelScraper } from "./scrapers/san-rafael/index.js"
 import { sanPedroScraper } from "./scrapers/san-pedro/index.js"
-import { sanFernandoScraper } from "./scrapers/san-fernando/index.js"
+import { sanFernandoScraper, virreyesScraper } from "./scrapers/san-fernando/index.js"
 import { laPlataScraper, losHornosScraper } from "./scrapers/la-plata/index.js"
 import { berazateguiScraper, platanosScraper, hudsonScraper } from "./scrapers/berazategui/index.js"
 import { santaFeScraper, santoTomeScraper } from "./scrapers/santa-fe/index.js"
@@ -24,6 +24,12 @@ import { haedoScraper } from "./scrapers/haedo/index.js"
 import { hurlinghamScraper } from "./scrapers/hurlingham/index.js"
 import { ituzaingoScraper } from "./scrapers/ituzaingo/index.js"
 import { villaTeseiScraper } from "./scrapers/villa-tesei/index.js"
+import { tunuyanScraper } from "./scrapers/tunuyan/index.js"
+import { generalAlvearScraper } from "./scrapers/general-alvear/index.js"
+import { coronelSuarezScraper } from "./scrapers/coronel-suarez/index.js"
+import { esperanzaScraper } from "./scrapers/esperanza/index.js"
+import { rafaelaScraper } from "./scrapers/rafaela/index.js"
+import { firmatScraper } from "./scrapers/firmat/index.js"
 
 const SCRAPERS: Record<string, ICityScraper> = {
   "san-nicolas": sanNicolasScraper,
@@ -48,6 +54,13 @@ const SCRAPERS: Record<string, ICityScraper> = {
   "hurlingham": hurlinghamScraper,
   "ituzaingo": ituzaingoScraper,
   "villa-tesei": villaTeseiScraper,
+  "virreyes": virreyesScraper,
+  "tunuyan": tunuyanScraper,
+  "general-alvear": generalAlvearScraper,
+  "coronel-suarez": coronelSuarezScraper,
+  "esperanza": esperanzaScraper,
+  "rafaela": rafaelaScraper,
+  "firmat": firmatScraper,
 }
 
 async function main(): Promise<void> {
