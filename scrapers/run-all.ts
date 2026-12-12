@@ -28,6 +28,10 @@ import { coronelSuarezScraper } from "./scrapers/coronel-suarez/index.js"
 import { esperanzaScraper } from "./scrapers/esperanza/index.js"
 import { rafaelaScraper } from "./scrapers/rafaela/index.js"
 import { firmatScraper } from "./scrapers/firmat/index.js"
+import { tupungatoScraper } from "./scrapers/tupungato/index.js"
+import { santaTeresitaScraper } from "./scrapers/santa-teresita/index.js"
+import { sanClementeDelTuyuScraper } from "./scrapers/san-clemente-del-tuyu/index.js"
+import { sanBernardoScraper } from "./scrapers/san-bernardo/index.js"
 
 // Venado Tuerto sale temporalmente de la rotación: su única fuente
 // (cofarsf.org.ar) quedó con el dominio caído (NXDOMAIN) y no se encontró
@@ -74,6 +78,10 @@ const SCRAPERS_EN_VALIDACION: ICityScraper[] = [
   esperanzaScraper,
   rafaelaScraper,
   firmatScraper,
+  tupungatoScraper,
+  santaTeresitaScraper,
+  sanClementeDelTuyuScraper,
+  sanBernardoScraper,
 ]
 
 // Ciudades sin cobertura diaria garantizada por scraper — se usa acá
