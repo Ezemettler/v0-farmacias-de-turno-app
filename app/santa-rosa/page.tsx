@@ -17,8 +17,8 @@ import { fetchTurnos, fetchCantidadFarmaciasRegistradas, fetchCiudadesConDatosHo
 import { isOnDutyNow, formatARDateTime, formatARTimeOnly } from "@/lib/turno-utils"
 
 export const metadata: Metadata = {
-  title: "Farmacias de turno hoy en Santa Rosa | Abiertas ahora",
-  description: "Farmacias de turno hoy en Santa Rosa. Información actualizada con direcciones, teléfonos y horarios.",
+  title: "Farmacias de turno hoy en Santa Rosa, La Pampa | Abiertas ahora",
+  description: "Farmacias de turno hoy en Santa Rosa, La Pampa. Información actualizada con direcciones, teléfonos y horarios.",
   alternates: {
     canonical: "/santa-rosa",
   },
@@ -68,7 +68,7 @@ export default async function SantaRosaPage() {
         <div className="max-w-5xl mx-auto space-y-6">
           <div className="space-y-2">
             <h1 className="text-3xl md:text-4xl font-bold text-balance leading-tight">
-              Farmacias de turno hoy en Santa Rosa
+              Farmacias de turno hoy en Santa Rosa, La Pampa
             </h1>
             <Badge variant="secondary" className="text-base py-1.5 px-3 w-fit">
               <Clock className="w-4 h-4 mr-1.5" />
@@ -76,7 +76,7 @@ export default async function SantaRosaPage() {
             </Badge>
           </div>
 
-          <CityDescription cityName="Santa Rosa" cantidadFarmacias={cantidadFarmacias} horaInicio={horaInicio} />
+          <CityDescription cityName="Santa Rosa, La Pampa" cantidadFarmacias={cantidadFarmacias} horaInicio={horaInicio} />
 
           {pharmaciesOnDutyNow.length > 0 ? (
             <section className="space-y-3">
@@ -111,8 +111,8 @@ export default async function SantaRosaPage() {
                   <div>
                     <CardTitle className="text-xl">No hay farmacias de turno registradas</CardTitle>
                     <CardDescription className="text-base mt-2">
-                      Hoy no hay farmacias de turno registradas para Santa Rosa. Por favor, consultá más tarde o
-                      contactá con las farmacias de la ciudad.
+                      Hoy no hay farmacias de turno registradas para Santa Rosa, La Pampa. Por favor, consultá más
+                      tarde o contactá con las farmacias de la ciudad.
                     </CardDescription>
                   </div>
                 </div>
