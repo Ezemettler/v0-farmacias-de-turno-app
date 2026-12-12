@@ -34,6 +34,9 @@ import { tupungatoScraper } from "./scrapers/tupungato/index.js"
 import { santaTeresitaScraper } from "./scrapers/santa-teresita/index.js"
 import { sanClementeDelTuyuScraper } from "./scrapers/san-clemente-del-tuyu/index.js"
 import { sanBernardoScraper } from "./scrapers/san-bernardo/index.js"
+import { bahiaBlancaScraper } from "./scrapers/bahia-blanca/index.js"
+import { donTorcuatoScraper } from "./scrapers/don-torcuato/index.js"
+import { azulScraper } from "./scrapers/azul/index.js"
 
 const SCRAPERS: Record<string, ICityScraper> = {
   "san-nicolas": sanNicolasScraper,
@@ -69,6 +72,9 @@ const SCRAPERS: Record<string, ICityScraper> = {
   "santa-teresita": santaTeresitaScraper,
   "san-clemente-del-tuyu": sanClementeDelTuyuScraper,
   "san-bernardo": sanBernardoScraper,
+  "bahia-blanca": bahiaBlancaScraper,
+  "don-torcuato": donTorcuatoScraper,
+  "azul": azulScraper,
 }
 
 async function main(): Promise<void> {
