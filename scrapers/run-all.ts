@@ -36,6 +36,8 @@ import { bahiaBlancaScraper } from "./scrapers/bahia-blanca/index.js"
 import { donTorcuatoScraper } from "./scrapers/don-torcuato/index.js"
 import { azulScraper } from "./scrapers/azul/index.js"
 import { caserosScraper } from "./scrapers/caseros/index.js"
+import { sanIsidroScraper } from "./scrapers/san-isidro/index.js"
+import { sanFranciscoCordobaScraper } from "./scrapers/san-francisco-cordoba/index.js"
 
 // Venado Tuerto sale temporalmente de la rotación: su única fuente
 // (cofarsf.org.ar) quedó con el dominio caído (NXDOMAIN) y no se encontró
@@ -95,6 +97,8 @@ const SCRAPERS_EN_VALIDACION: ICityScraper[] = [
   // consistentemente la IP de Cloud Run (confirmado el 12/12/2026,
   // 2 corridas reales seguidas). El código queda listo por si en el
   // futuro se prueba con un proxy o la fuente deja de bloquear.
+  sanIsidroScraper,
+  sanFranciscoCordobaScraper,
 ]
 
 // Ciudades sin cobertura diaria garantizada por scraper — se usa acá
