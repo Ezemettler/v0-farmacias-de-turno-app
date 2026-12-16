@@ -4,7 +4,7 @@ export interface City {
   province: string
 }
 
-// Fuente única de las 22 ciudades del sitio — usada por el home, el
+// Fuente única de las 28 ciudades del sitio — usada por el home, el
 // sitemap y el módulo de localidades cercanas. Agregar una ciudad acá
 // alcanza para que aparezca en los tres lugares.
 export const CITIES: City[] = [
@@ -30,6 +30,12 @@ export const CITIES: City[] = [
   { name: "Hurlingham", slug: "hurlingham", province: "Buenos Aires" },
   { name: "Ituzaingó", slug: "ituzaingo", province: "Buenos Aires" },
   { name: "Villa Tesei", slug: "villa-tesei", province: "Buenos Aires" },
+  { name: "Azul", slug: "azul", province: "Buenos Aires" },
+  { name: "Don Torcuato", slug: "don-torcuato", province: "Buenos Aires" },
+  { name: "Bahía Blanca", slug: "bahia-blanca", province: "Buenos Aires" },
+  { name: "Tupungato", slug: "tupungato", province: "Mendoza" },
+  { name: "San Isidro", slug: "san-isidro", province: "Buenos Aires" },
+  { name: "San Francisco", slug: "san-francisco-cordoba", province: "Córdoba" },
 ]
 
 // Ciudades sacadas del listado, el sitemap y el buscador — la URL

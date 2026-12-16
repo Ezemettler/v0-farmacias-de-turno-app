@@ -65,17 +65,27 @@ const ALL_SCRAPERS: ICityScraper[] = [
   hurlinghamScraper,
   ituzaingoScraper,
   villaTeseiScraper,
+  tupungatoScraper,
+  bahiaBlancaScraper,
+  donTorcuatoScraper,
+  azulScraper,
+  sanIsidroScraper,
+  sanFranciscoCordobaScraper,
 ]
 
-// Ciudades nuevas (aprobado por Eze el 11/12/2026) — corren a diario
-// para juntar datos reales en Supabase, pero quedan afuera de
-// verificarYAlertar (abajo) mientras dura la validación de 3 días:
-// son fuentes nuevas sin trayectoria todavía (radios locales, una
-// terminal de ómnibus), así que un día sin datos acá es señal a
-// revisar a mano, no una alerta inmediata por Telegram. Se suman a
-// ALL_SCRAPERS (y a la alerta de 3 días de farmacias-seo-data) recién
-// cuando se confirme que la fuente es estable. Revisar a partir del
-// 14/12/2026.
+// Ciudades nuevas (aprobadas por Eze el 11/12/2026 y el 12/12/2026) —
+// corren a diario para juntar datos reales en Supabase, pero quedan
+// afuera de verificarYAlertar (abajo) mientras dura la validación de
+// 3 días: son fuentes nuevas sin trayectoria todavía, así que un día
+// sin datos acá es señal a revisar a mano, no una alerta inmediata
+// por Telegram. Se suman a ALL_SCRAPERS (y a la alerta de 3 días de
+// farmacias-seo-data) recién cuando se confirme que la fuente es
+// estable. Tupungato, Bahía Blanca, Don Torcuato, Azul, San Isidro y
+// San Francisco (Córdoba) pasaron la validación el 16/12/2026 y ya
+// se movieron a ALL_SCRAPERS. Las que siguen acá: virreyes/Mendoza
+// gob (7a-7g del 11/12, sin revisar todavía) y Santa Teresita/San
+// Clemente del Tuyú/San Bernardo (bloqueadas por su fuente desde el
+// 14/12, ver comentario abajo).
 const SCRAPERS_EN_VALIDACION: ICityScraper[] = [
   virreyesScraper,
   tunuyanScraper,
@@ -84,21 +94,20 @@ const SCRAPERS_EN_VALIDACION: ICityScraper[] = [
   esperanzaScraper,
   rafaelaScraper,
   firmatScraper,
-  tupungatoScraper,
+  // Santa Teresita, San Clemente del Tuyú y San Bernardo comparten fuente
+  // (farmaciasiano.com.ar, Colegio de Farmacéuticos de La Costa). Las tres
+  // andaban bien hasta el 13/12/2026; desde el 14/12/2026 la fuente
+  // devuelve HTTP 403 Forbidden en todas las corridas — quedan en
+  // validación hasta que la fuente se recupere o se encuentre alternativa.
   santaTeresitaScraper,
   sanClementeDelTuyuScraper,
   sanBernardoScraper,
-  bahiaBlancaScraper,
-  donTorcuatoScraper,
-  azulScraper,
   // caserosScraper NO está activo: guia3f.com.ar tiene un checkpoint
   // anti-bot (Vercel Security Checkpoint) que deja pasar un navegador
   // real desde una IP residencial/de desarrollo, pero bloquea
   // consistentemente la IP de Cloud Run (confirmado el 12/12/2026,
   // 2 corridas reales seguidas). El código queda listo por si en el
   // futuro se prueba con un proxy o la fuente deja de bloquear.
-  sanIsidroScraper,
-  sanFranciscoCordobaScraper,
 ]
 
 // Ciudades sin cobertura diaria garantizada por scraper — se usa acá
